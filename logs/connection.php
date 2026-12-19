@@ -1,26 +1,13 @@
 <?php
+require '/var/www/html/included/db.php';
 function getDBData(){
 
-	$servername = "172.18.0.2";
-	$username = "test";
-	$password = "test";
-	$dbname = "clouddb";
-
-	session_start();
-	$_SESSION['servername'] = $servername; // Lets other files use ip variable (see vars.php)
-
-
-	// Create connection
-	$conn = new mysqli($servername, $username, $password, $dbname, 3306);
-	// Check connection
-	if ($conn->connect_error) {
-		die("Connection failed: " . $conn->connect_error);
-	}
+	$conn = openLogsDb();
 
 	$sql = "SELECT * FROM logs ORDER BY ID DESC";
 	$result = $conn->query($sql);
 
-	echo "<h3>Connection Loss Data</h2>";
+	echo "<h3>Connection Loss Data</h3>";
 
 	if ($result->num_rows > 0) {
 		echo "<center><table class=\"table-bordered\"><tr><th>Status</th><th>Date</th></tr>";
@@ -34,6 +21,12 @@ function getDBData(){
 	}
 	$conn->close();
 }
-getDBData();
+try {
+	getDBData();
+} catch (mysqli_sql_exception $e) {
+	error_log($e->getMessage());
+	http_response_code(503);
+	echo "Connection data is unavailable right now";
+}
 
 ?>

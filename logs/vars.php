@@ -1,20 +1,17 @@
 <?php
+require '/var/www/html/included/db.php';
 function getVars(){
-
-  session_start();
-  $servername = $_SESSION['servername']; // Gets ip from connection.php file
-  $username = "test";
-  $password = "test";
-  $dbname = "clouddb";
 
   $freeMem = array();
   $usedMem = array();
   $cpuPerc = array();
 
-  $conn = new mysqli($servername, $username, $password, $dbname, 3306);
-  if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
-  }
+  // Defaults for the first few seconds, before the monitor has written any data
+  $free = $total = "0";
+  $plexStatus = $nextcloudStatus = $grafanaStatus = "Offline";
+  $uptime = $uptimeDateStamp = "";
+
+  $conn = openLogsDb();
   $memSql = "SELECT * FROM mem ORDER BY ID ASC LIMIT 50;";
   $memResult = $conn->query($memSql);
 
@@ -84,7 +81,7 @@ function getVars(){
   $varsData->cpuPerc = $cpuPerc;
 
   $varsData->plexStatus = $plexStatus;
-  $varsData->nextcloudStatus = $plexStatus;
+  $varsData->nextcloudStatus = $nextcloudStatus;
   $varsData->grafanaStatus = $grafanaStatus;
 
   $varsData->uptime = $uptime;
@@ -94,5 +91,10 @@ function getVars(){
   echo $JSON;
 
 }
-getVars();
+try {
+  getVars();
+} catch (mysqli_sql_exception $e) {
+  error_log($e->getMessage());
+  http_response_code(503);
+}
 ?>
